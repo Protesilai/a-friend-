@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0b12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Hailuo Studio" />
+  <title>Hailuo Video Studio</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/icon.svg" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="logo">
+        <span class="logo-mark">◈</span>
+        <span class="logo-text">Hailuo Studio</span>
+      </div>
+      <button id="installBtn" class="ghost-btn hidden" title="Установить приложение">⤓ Установить</button>
+    </header>
+
+    <!-- ==================== GENERATE ==================== -->
+    <section id="view-generate" class="view active">
+      <div class="scroll">
+        <h1 class="view-title">Генерация видео</h1>
+
+        <div class="segmented" id="modeSwitch">
+          <button class="seg-btn active" data-mode="t2v">Текст → Видео</button>
+          <button class="seg-btn" data-mode="i2v">Фото → Видео</button>
+        </div>
+
+        <div id="imageBox" class="field hidden">
+          <label>Первый кадр</label>
+          <div class="image-drop" id="imageDrop">
+            <input type="file" id="imageInput" accept="image/*" hidden />
+            <img id="imagePreview" alt="" class="hidden" />
+            <div class="drop-hint" id="dropHint">
+              <span class="drop-icon">🖼️</span>
+              <span>Нажмите, чтобы выбрать фото</span>
+            </div>
+          </div>
+          <button id="clearImage" class="ghost-btn small hidden">Убрать фото</button>
+        </div>
+
+        <div class="field">
+          <label for="prompt">Промпт</label>
+          <textarea id="prompt" rows="4" placeholder="Опишите сцену: кот-космонавт парит в невесомости внутри станции, мягкий свет, кинематографично…"></textarea>
+          <div class="prompt-tools">
+            <button class="chip" data-add="кинематографично, драматичный свет">кино-свет</button>
+            <button class="chip" data-add="плавное движение камеры, замедленная съёмка">slow-mo</button>
+            <button class="chip" data-add="аниме стиль, яркие цвета">аниме</button>
+            <button class="chip" data-add="реалистично, 4k, детализировано">реализм</button>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="model">Модель</label>
+            <select id="model">
+              <option value="MiniMax-Hailuo-02">Hailuo 02 (лучшая)</option>
+              <option value="T2V-01-Director">T2V-01 Director</option>
+              <option value="I2V-01-Director">I2V-01 Director</option>
+              <option value="I2V-01-live">I2V-01 Live</option>
+              <option value="S2V-01">S2V-01 (subject)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="duration">Длительность</label>
+            <select id="duration">
+              <option value="6">6 сек</option>
+              <option value="10">10 сек</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="resolution">Разрешение</label>
+          <select id="resolution">
+            <option value="768P">768P</option>
+            <option value="1080P">1080P</option>
+          </select>
+        </div>
+
+        <label class="switch-row">
+          <span>Улучшать промпт (prompt optimizer)</span>
+          <input type="checkbox" id="optimizer" checked />
+        </label>
+
+        <button id="generateBtn" class="primary-btn">✨ Сгенерировать видео</button>
+
+        <div id="genStatus" class="gen-status hidden">
+          <div class="spinner"></div>
+          <div class="gen-status-text">
+            <div id="genStatusTitle">Запуск задачи…</div>
+            <div id="genStatusSub" class="muted"></div>
+          </div>
+        </div>
+
+        <div id="genError" class="error-box hidden"></div>
+      </div>
+    </section>
+
+    <!-- ==================== LIBRARY ==================== -->
+    <section id="view-library" class="view">
+      <div class="scroll">
+        <h1 class="view-title">Библиотека</h1>
+        <p class="muted" id="libEmpty">Здесь появятся ваши ролики. Сгенерируйте первое видео!</p>
+        <div id="libraryGrid" class="library-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== EDITOR ==================== -->
+    <section id="view-editor" class="view">
+      <div class="scroll">
+        <h1 class="view-title">Редактор</h1>
+
+        <div class="editor-preview">
+          <canvas id="editorCanvas"></canvas>
+          <div class="editor-overlay-hint" id="editorHint">Добавьте клипы из библиотеки ниже</div>
+        </div>
+
+        <div class="editor-transport">
+          <button id="playBtn" class="round-btn">▶</button>
+          <div class="timeline-time"><span id="curTime">0:00</span> / <span id="totalTime">0:00</span></div>
+          <button id="exportBtn" class="ghost-btn small">⤓ Экспорт</button>
+        </div>
+
+        <div class="timeline" id="timeline">
+          <div class="timeline-empty" id="timelineEmpty">Таймлайн пуст</div>
+        </div>
+
+        <div class="clip-inspector hidden" id="clipInspector">
+          <h3 id="inspectorTitle">Клип</h3>
+          <div class="field">
+            <label>Обрезка: <span id="trimLabel">0.0 – 0.0 с</span></label>
+            <div class="dual-range" id="trimRange">
+              <input type="range" id="trimStart" min="0" max="100" value="0" step="0.1" />
+              <input type="range" id="trimEnd" min="0" max="100" value="100" step="0.1" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="overlayText">Титр (текст поверх)</label>
+            <input type="text" id="overlayText" placeholder="Например: Сцена 1" />
+          </div>
+          <div class="inspector-actions">
+            <button id="clipLeft" class="ghost-btn small">◀ Влево</button>
+            <button id="clipRight" class="ghost-btn small">Вправо ▶</button>
+            <button id="clipRemove" class="ghost-btn small danger">Удалить</button>
+          </div>
+        </div>
+
+        <button id="addFromLibrary" class="primary-btn ghost">＋ Добавить клип из библиотеки</button>
+
+        <div id="exportStatus" class="gen-status hidden">
+          <div class="spinner"></div>
+          <div class="gen-status-text">
+            <div>Экспорт видео…</div>
+            <div id="exportSub" class="muted">0%</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SETTINGS ==================== -->
+    <section id="view-settings" class="view">
+      <div class="scroll">
+        <h1 class="view-title">Настройки</h1>
+
+        <div class="field">
+          <label for="apiKey">API-ключ MiniMax</label>
+          <input type="password" id="apiKey" placeholder="eyJhbGciOi…" autocomplete="off" />
+          <p class="muted small">Хранится только на вашем устройстве. Получить ключ: minimax.io → API Keys.</p>
+        </div>
+
+        <div id="serverKeyNote" class="info-box hidden">
+          ✅ На сервере уже настроен API-ключ — можно генерировать без ввода своего.
+        </div>
+
+        <button id="saveSettings" class="primary-btn">Сохранить</button>
+        <div id="settingsSaved" class="info-box hidden">Сохранено ✓</div>
+
+        <hr class="divider" />
+
+        <h3>Хранилище</h3>
+        <p class="muted small" id="storageInfo">Загрузка…</p>
+        <button id="clearLibrary" class="ghost-btn small danger">Очистить всю библиотеку</button>
+
+        <hr class="divider" />
+        <p class="muted small">
+          Hailuo Video Studio — PWA для генерации и монтажа видео через MiniMax Hailuo.
+          Установите приложение на домашний экран для полноэкранного режима.
+        </p>
+      </div>
+    </section>
+
+    <!-- Bottom nav -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-view="generate">
+        <span class="nav-icon">✨</span><span>Создать</span>
+      </button>
+      <button class="nav-btn" data-view="library">
+        <span class="nav-icon">🎞️</span><span>Библиотека</span>
+      </button>
+      <button class="nav-btn" data-view="editor">
+        <span class="nav-icon">✂️</span><span>Монтаж</span>
+      </button>
+      <button class="nav-btn" data-view="settings">
+        <span class="nav-icon">⚙️</span><span>Настройки</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Fullscreen video player modal -->
+  <div id="playerModal" class="modal hidden">
+    <div class="modal-inner">
+      <button id="closePlayer" class="modal-close">✕</button>
+      <video id="modalVideo" controls playsinline></video>
+      <div class="modal-actions">
+        <button id="dlVideo" class="ghost-btn small">⤓ Скачать</button>
+        <button id="toEditor" class="ghost-btn small">✂️ В монтаж</button>
+        <button id="delVideo" class="ghost-btn small danger">Удалить</button>
+      </div>
+      <p id="modalPrompt" class="muted small"></p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
